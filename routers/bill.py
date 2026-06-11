@@ -1,0 +1,38 @@
+from pathlib import Path
+from paddleocr import PaddleOCR
+from pprint import pprint
+from fastapi import APIRouter, UploadFile, File
+import cv2
+import numpy as np
+
+ocr = PaddleOCR(use_angle_cls=True, lang="en")
+
+router = APIRouter(
+    prefix="/bill",
+    tags=["bill"],
+    responses={404: {"description": "Not found"}},
+)
+
+@router.get("/")
+def read_bill():
+    return {"message": "This is the bill endpoint!"}
+
+@router.post("/")
+async def create_bill(bill: UploadFile = File(...)):
+    contents = await bill.read()
+    image = cv2.imdecode(
+        np.frombuffer(contents, np.uint8),
+        cv2.IMREAD_COLOR
+    )
+    result = ocr.ocr(image)
+    page = result[0]
+    rows = []
+    for text, box in zip(
+        page["rec_texts"],
+        page["dt_polys"]
+    ):
+        rows.append({
+            "text": text,
+            "box": box.tolist()
+        })
+    return {"message": "Received", "bill": bill.filename, "texts": rows}
