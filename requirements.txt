@@ -5,3 +5,5 @@ paddleocr
 paddlepaddle
 opencv-python
 numpy
+ollama
+pydantic

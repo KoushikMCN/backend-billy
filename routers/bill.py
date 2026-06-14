@@ -4,6 +4,7 @@ from pprint import pprint
 from fastapi import APIRouter, UploadFile, File
 import cv2
 import numpy as np
+from services.bill.process import process_items
 
 ocr = PaddleOCR(use_angle_cls=True, lang="en")
 
@@ -20,10 +21,12 @@ def read_bill():
 @router.post("/")
 async def create_bill(bill: UploadFile = File(...)):
     contents = await bill.read()
+    print(contents)
     image = cv2.imdecode(
         np.frombuffer(contents, np.uint8),
         cv2.IMREAD_COLOR
     )
+    print(image)
     result = ocr.ocr(image)
     page = result[0]
     rows = []
@@ -35,4 +38,5 @@ async def create_bill(bill: UploadFile = File(...)):
             "text": text,
             "box": box.tolist()
         })
-    return {"message": "Received", "bill": bill.filename, "texts": rows}
+    response = process_items(rows)
+    return {"message": "Processing the bill, add your friends meanwhile!!", "data": response}

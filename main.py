@@ -3,6 +3,7 @@ from routers.bill import router as bill_router
 
 app = FastAPI()
 
+print("Starting the application...")
 
 @app.get("/")
 def read_root():
