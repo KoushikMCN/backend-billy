@@ -9,3 +9,4 @@ ollama
 pydantic
 google-genai
 python-dotenv
+boto3
