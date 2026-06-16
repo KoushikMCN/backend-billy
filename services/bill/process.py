@@ -1,11 +1,17 @@
-from ollama import chat
 import json
-
-print("process.py file")
+from google import genai
+from google.genai import types
+import os
+from dotenv import load_dotenv
+load_dotenv()
 def process_items(rows):
     ocr_data = json.dumps(rows, indent=2)
-    prompt = f"""
-    You are an expert receipt parser.
+    
+    # Initialize the client (it automatically picks up GEMINI_API_KEY from your environment)
+    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+    
+    # 1. Define the system instructions (Rules and Schema only)
+    system_prompt = """You are an expert receipt parser.
 
     Your task is to convert OCR output from a restaurant bill into structured JSON.
     The OCR output is provided as a list of text lines with their bounding boxes.
@@ -77,25 +83,20 @@ def process_items(rows):
     }} | null,
     "service_charge": number | null,
     "total_amount": number | null
-    }}
+    }}"""
 
-    OCR DATA:
-
-{ocr_data}
-    """
-    print(ocr_data)
-
-    # print(prompt)
-    response = chat(
-        model="qwen3:14b",
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
+    # 2. Configure the Gemini client using the correct new SDK types structure
+    config = types.GenerateContentConfig(
+        system_instruction=system_prompt,
+        response_mime_type="application/json"
     )
-
-    print(response)
-    print(response.message.content)
-    return response.message.content
+    
+    # 3. Request content generation via the client instance
+    response = client.models.generate_content(
+        model='gemini-2.5-flash',
+        contents=f"OCR DATA:\n{ocr_data}",
+        config=config
+    )
+    
+    print(response.text)
+    return response.text

@@ -7,3 +7,5 @@ opencv-python
 numpy
 ollama
 pydantic
+google-genai
+python-dotenv
