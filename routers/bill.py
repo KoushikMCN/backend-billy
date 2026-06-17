@@ -1,11 +1,13 @@
+import os
 from pathlib import Path
 from paddleocr import PaddleOCR
 from pprint import pprint
 from fastapi import APIRouter, UploadFile, File
 import cv2
+import uuid
 import numpy as np
 from services.bill.process import process_items
-
+from infra.blackblaze.b2 import B2Service
 ocr = PaddleOCR(use_angle_cls=True, lang="en")
 
 router = APIRouter(
@@ -21,12 +23,13 @@ def read_bill():
 @router.post("/")
 async def create_bill(bill: UploadFile = File(...)):
     contents = await bill.read()
-    print(contents)
+    await bill.seek(0)
+    b2_client = B2Service()
+    key = b2_client.upload_file(bill, os.getenv("B2_BUCKET_NAME"))
     image = cv2.imdecode(
         np.frombuffer(contents, np.uint8),
         cv2.IMREAD_COLOR
     )
-    print(image)
     result = ocr.ocr(image)
     page = result[0]
     rows = []
