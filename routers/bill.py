@@ -7,7 +7,8 @@ import cv2
 import uuid
 import numpy as np
 from services.bill.process import process_items
-from infra.blackblaze.b2 import B2Service
+from infra.backblaze.b2 import B2Service
+
 ocr = PaddleOCR(use_angle_cls=True, lang="en")
 
 router = APIRouter(
