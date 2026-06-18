@@ -10,3 +10,5 @@ pydantic
 google-genai
 python-dotenv
 boto3
+sqlalchemy
+asyncpg
