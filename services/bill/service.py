@@ -6,6 +6,9 @@ import os
 from dotenv import load_dotenv
 import numpy as np
 from paddleocr import PaddleOCR
+from sqlalchemy.ext.asyncio import AsyncSession
+from models import Room
+from schemas.room import RoomResponse, CreateRoomResponse
 from infra.backblaze.b2 import B2Service
 from services.bill.prompts import RECEIPT_PARSER_PROMPT
 
@@ -17,13 +20,25 @@ gemini_client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 class BillService:
 
-    async def create_bill(self, bill):
+    async def create_bill(self, bill, name, db: AsyncSession):
         contents = await bill.read()
         await bill.seek(0)
         key = B2Service().upload_file(bill, os.getenv("B2_BUCKET_NAME"))
+        room = Room(
+            bill_image_key = key,
+            name= name
+        )
+        db.add(room)
+        await db.commit()
+        await db.refresh(room)
         rows = self._extract_ocr_rows(contents)
-        response = self._process_items(rows)
-        return {"message": "Processing the bill, add your friends meanwhile!!", "data": response, "b2_key": key}
+        resp = self._process_items(rows)
+        room_resp = RoomResponse.model_validate(room)
+        response = CreateRoomResponse(
+            message="Room Created Successfully",
+            room=room_resp,
+        )
+        return response
 
 
     # ==============================================

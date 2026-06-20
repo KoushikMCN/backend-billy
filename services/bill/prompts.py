@@ -20,7 +20,7 @@ Rules:
 4. Tax handling:
 - If a tax amount or tax percentage can be associated with a specific item or section, include it inside the item's tax field.
 - Tax may include GST, CGST, SGST, VAT, Service Tax, etc.
-- If multiple sections exist in the receipt and different sections have different tax rates, assign the correct tax information to items belonging to that section.
+- If multiple sections exist in the receipt and different sections have different tax rates, assign the correct tax information to items belonging to that section, and calculate the tax for each item proportionately / according to the tax rate.
 - If tax is common for all items, you can set item.tax to null and populate the bill_tax field.
 
 5. Extract service charge if present.
@@ -57,18 +57,22 @@ Expected schema:
     "quantity": number | null,
     "rate": number | null,
     "price": number | null,
-    "tax": {{
-        "gst": number | null,
-        "cgst": number | null,
-        "sgst": number | null
-    }} | null
+    "tax": [
+        {{
+          "tax_name": "string",
+          "percentage": number | null,
+          "amount": number | null
+        }}
+    ] | null
     }}
 ],
-"bill_tax": {{
-    "gst": number | null,
-    "cgst": number | null,
-    "sgst": number | null
-}} | null,
+"bill_tax": [
+    {{
+        "tax_name": "string",
+        "percentage": number | null,
+        "amount": number | null
+    }}
+] | null,
 "service_charge": number | null,
 "total_amount": number | null
 }}"""

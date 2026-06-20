@@ -1,4 +1,5 @@
-from uuid import UUID, uuid4
+from uuid import UUID
+from uuid6 import uuid7
 from sqlalchemy import String
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -11,7 +12,7 @@ class Room(Base):
     id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
         primary_key=True,
-        default=uuid4,
+        default=uuid7,
     )
 
     name: Mapped[str] = mapped_column(
@@ -19,7 +20,7 @@ class Room(Base):
         nullable=False,
     )
 
-    bill_url: Mapped[str | None] = mapped_column(
+    bill_image_key: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,
     )
