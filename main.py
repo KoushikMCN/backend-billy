@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from routers.bill import router as bill_router
+from routers.item import router as item_router
 
 app = FastAPI()
 
@@ -10,3 +11,4 @@ def read_root():
     return {"message": "Welcome to Billy!"}
 
 app.include_router(bill_router)
+app.include_router(item_router)

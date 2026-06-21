@@ -56,7 +56,7 @@ Expected schema:
     "name": "string",
     "quantity": number | null,
     "rate": number | null,
-    "price": number | null,
+    "amount": number | null,
     "tax": [
         {{
           "tax_name": "string",
