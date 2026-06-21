@@ -9,6 +9,7 @@ from paddleocr import PaddleOCR
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Room
 from schemas.room import RoomResponse, CreateRoomResponse
+from schemas.bill import ParsedBill
 from infra.backblaze.b2 import B2Service
 from services.bill.prompts import RECEIPT_PARSER_PROMPT
 
@@ -33,10 +34,12 @@ class BillService:
         await db.refresh(room)
         rows = self._extract_ocr_rows(contents)
         resp = self._process_items(rows)
+        parsed_bill = ParsedBill.model_validate(resp)
         room_resp = RoomResponse.model_validate(room)
         response = CreateRoomResponse(
             message="Room Created Successfully",
             room=room_resp,
+            parsed_bill=parsed_bill
         )
         return response
 
@@ -68,7 +71,8 @@ class BillService:
 
         config = types.GenerateContentConfig(
             system_instruction=RECEIPT_PARSER_PROMPT,
-            response_mime_type="application/json"
+            response_mime_type="application/json",
+            response_schema=ParsedBill
         )
         
         response = gemini_client.models.generate_content(

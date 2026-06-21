@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
+from schemas.bill import ParsedBill
 
 
 class RoomCreate(BaseModel):
@@ -25,3 +26,4 @@ class CreateRoomResponse(BaseModel):
 
     message: str
     room: RoomResponse
+    parsed_bill: ParsedBill
