@@ -11,4 +11,4 @@ def read_root():
     return {"message": "Welcome to Billy!"}
 
 app.include_router(bill_router)
-app.include_router(item_router)
+app.include_router(item_router, prefix="/rooms/{room_id}")
