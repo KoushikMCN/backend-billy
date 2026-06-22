@@ -3,6 +3,7 @@ from schemas.bill import ParsedBill
 from schemas.item import Item as ItemSchema, ItemResponse
 from models.item import Item
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 
 class ItemService:
@@ -27,6 +28,17 @@ class ItemService:
         )
         return response
     
+    async def get_items(self, room_id, db: AsyncSession) -> ItemResponse:
+        result = await db.execute(
+            select(Item).where(Item.room_id == room_id)
+        )
+        db_items = result.scalars().all()
+        items = [
+            ItemSchema.model_validate(item)
+            for item in db_items
+        ]
+        resp = ItemResponse(message="Here are the items in your room!", items=items)
+        return resp
 
     # ==============================================
     # PRIVATE HELPERs

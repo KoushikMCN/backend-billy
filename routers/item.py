@@ -6,14 +6,16 @@ from schemas.bill import ParsedBill
 from schemas.item import ItemResponse
 
 router = APIRouter(
-    prefix="/item",
-    tags=["bill"],
+    prefix="/items",
+    tags=["items"],
     responses={404: {"description": "Not found"}},
 )
 
-@router.get("/")
-def read_bill():
-    return {"message": "This is the bill endpoint!"}
+@router.get("/", response_model=ItemResponse)
+async def read_bill(room_id: str, db: AsyncSession = Depends(get_db)):
+    item_service = ItemService()
+    response = await item_service.get_items(room_id=room_id, db=db)
+    return response
 
 @router.post("/", response_model=ItemResponse)
 async def add_items(room_id: str, payload: ParsedBill, db: AsyncSession=Depends(get_db)):

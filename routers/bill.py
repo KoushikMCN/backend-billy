@@ -4,8 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from infra.database.postgres import get_db
 
 router = APIRouter(
-    prefix="/bill",
-    tags=["bill"],
+    prefix="/rooms",
+    tags=["rooms", "bills"],
     responses={404: {"description": "Not found"}},
 )
 
