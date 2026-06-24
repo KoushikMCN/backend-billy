@@ -2,7 +2,7 @@ from pydantic import BaseModel
 from schemas.item import Item
 
 class Allocations(BaseModel):
-    item: Item
+    item: str
     user: list[str]
 
 class AllocationsRequest(BaseModel):
