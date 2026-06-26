@@ -14,10 +14,10 @@ class AllocationService:
         items_allocations = []
 
         for allocation in allocations:
-            for user_id in allocation.user:
+            for user_id in allocation.user_id:
                 items_allocations.append(
                     Allocation(
-                        item_id=allocation.item,
+                        item_id=allocation.item_id,
                         user_id=user_id,
                     )
                 )
@@ -34,7 +34,7 @@ class AllocationService:
 
         items_with_users = []
         for allocation in allocations:
-            item = items_by_id[UUID(allocation.item)]
+            item = items_by_id[UUID(allocation.item_id)]
 
             items_with_users.append({
                 "item_id": item.id,
@@ -47,7 +47,7 @@ class AllocationService:
     
     async def _validate_items(self, room_id, allocations, db):
         item_ids = [
-            allocation.item
+            allocation.item_id
             for allocation in allocations
         ]
         result = await db.execute(
@@ -69,11 +69,10 @@ class AllocationService:
             return items
         
     async def _validate_users(self, room_id, allocations, db):
-        # TODO: Check users to ensure enrollment exists in "room_members" table
         user_ids = set([
             uid
             for allocation in allocations
-            for uid in allocation.user
+            for uid in allocation.user_id
         ])
         user_ids = list(user_ids)
         print(user_ids)
