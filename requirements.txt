@@ -16,3 +16,4 @@ greenlet
 alembic
 psycopg2
 uuid6
+celery

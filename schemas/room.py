@@ -25,5 +25,4 @@ class CreateRoomResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     message: str
-    room: RoomResponse
-    parsed_bill: ParsedBill
+    key: str
