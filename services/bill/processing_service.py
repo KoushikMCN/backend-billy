@@ -42,14 +42,19 @@ async def process(room_id):
         raise ValueError("Room not found")
     if room.bill_image_key is None:
         raise ValueError("No bill image found for this room")
-    print("Downloading bill image from Backblaze B2...")
     contents = B2Service().download_file(room.bill_image_key, "billy-bill-images")
-    print("Downloaded bill image, extracting OCR rows...")
     rows = _extract_ocr_rows(contents)
-    print("Extracted OCR rows, processing items...")
     resp = _process_items(rows)
-    print(f"Processed bill for room {room_id}")
-    print(resp)
+    # Update the room with the parsed bill data
+    async with SessionLocal() as db:
+        result = await db.execute(
+            select(Room).where(Room.id == room_id)
+        )
+        room = result.scalar_one_or_none()
+        if not room:
+            raise ValueError("Room not found")
+        room.parsed_bill = resp
+        await db.commit()
     return resp
 
 

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Form, UploadFile, File, Depends
 from services.bill.service import BillService
 from sqlalchemy.ext.asyncio import AsyncSession
 from infra.database.postgres import get_db
+from uuid import UUID
 
 router = APIRouter(
     prefix="/rooms",
@@ -9,9 +10,11 @@ router = APIRouter(
     responses={404: {"description": "Not found"}},
 )
 
-@router.get("/")
-def read_bill():
-    return {"message": "This is the bill endpoint!"}
+@router.get("/{id}")
+async def read_bill(id: UUID, db: AsyncSession = Depends(get_db)):
+    bill_service = BillService()
+    response = await bill_service.get_details(id, db)
+    return response
 
 @router.post("/")
 async def create_bill(bill: UploadFile = File(...), name: str = Form(default="Room"), db: AsyncSession = Depends(get_db)):

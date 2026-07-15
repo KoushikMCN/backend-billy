@@ -19,6 +19,7 @@ class RoomResponse(BaseModel):
     id: UUID
     name: str
     bill_image_key: str | None
+    parsed_bill: ParsedBill | None
 
 
 class CreateRoomResponse(BaseModel):
@@ -26,3 +27,4 @@ class CreateRoomResponse(BaseModel):
 
     message: str
     key: str
+    room_id: str
