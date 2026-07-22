@@ -11,6 +11,7 @@ from sqlalchemy import select
 from infra.database.postgres import SessionLocal
 from models import Room
 from infra.backblaze.b2 import B2Service
+from models.room import BillStatus
 from schemas.bill import ParsedBill
 from services.bill.prompts import RECEIPT_PARSER_PROMPT
 from celery.signals import worker_process_init
@@ -54,6 +55,7 @@ async def process(room_id):
         if not room:
             raise ValueError("Room not found")
         room.parsed_bill = resp
+        room.status = BillStatus.COMPLETED
         await db.commit()
     return resp
 

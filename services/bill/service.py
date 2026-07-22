@@ -1,11 +1,15 @@
+import asyncio
 import os
 from dotenv import load_dotenv
+from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Room
+from models.room import BillStatus
 from schemas.room import RoomResponse, CreateRoomResponse
 from schemas.bill import ParsedBill
 from infra.backblaze.b2 import B2Service
+from infra.database.postgres import SessionLocal
 from workers.task import process_bill
 from uuid import UUID
 
@@ -52,3 +56,37 @@ class BillService:
             ),
         )
         return response
+
+    async def get_status(self, room_id: UUID, db: AsyncSession):
+        result = await db.execute(
+            select(Room).where(Room.id == room_id)
+        )
+        room = result.scalar_one_or_none()
+        if not room:
+            raise ValueError("Room not found")
+        return room.status
+
+    async def ws_get_status(self, room_id: UUID, websocket: WebSocket):
+        await websocket.accept()
+        try:
+            while True:
+                async with SessionLocal() as db:
+                    room_status = await self.get_status(room_id, db)
+    
+                    await websocket.send_json({
+                        "status": room_status
+                    })
+    
+                    if room_status in (
+                        BillStatus.COMPLETED,
+                        BillStatus.FAILED,
+                    ):
+                        break
+    
+                await asyncio.sleep(1)
+    
+        except WebSocketDisconnect:
+            pass
+    
+        finally:
+            await websocket.close()

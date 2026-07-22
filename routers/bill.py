@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Form, UploadFile, File, Depends
+from fastapi import APIRouter, WebSocket, Form, UploadFile, File, Depends
 from services.bill.service import BillService
 from sqlalchemy.ext.asyncio import AsyncSession
 from infra.database.postgres import get_db
@@ -21,3 +21,13 @@ async def create_bill(bill: UploadFile = File(...), name: str = Form(default="Ro
     bill_service = BillService()
     response = await bill_service.create_bill(bill, name, db)
     return response
+
+@router.websocket("/status/{room_id}")
+async def bill_status(
+    websocket: WebSocket,
+    room_id: UUID
+):
+
+    bill_service = BillService()
+    await bill_service.ws_get_status(room_id, websocket)
+    
