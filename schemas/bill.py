@@ -5,7 +5,7 @@ from schemas.tax import Tax
 
 
 class ParsedBill(BaseModel):
-    restaurant_name: str
+    restaurant_name: str | None = None
     items: list[ItemInput]
 
     bill_tax: list[Tax] | None = None

@@ -19,11 +19,12 @@ class RoomResponse(BaseModel):
     id: UUID
     name: str
     bill_image_key: str | None
+    parsed_bill: ParsedBill | None
 
 
 class CreateRoomResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     message: str
-    room: RoomResponse
-    parsed_bill: ParsedBill
+    key: str
+    room_id: str

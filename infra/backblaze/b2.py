@@ -42,3 +42,13 @@ class B2Service:
             ExpiresIn=900,  # 15 mins
         )
     
+    def download_file(self, key: str, bucket_name: str) -> bytes | str:
+        try:
+            response = self.client.get_object(
+                Bucket=bucket_name,
+                Key=key
+            )
+            return response['Body'].read()
+        except Exception as e:
+            return str(e)
+    
