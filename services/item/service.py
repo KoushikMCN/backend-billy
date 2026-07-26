@@ -1,14 +1,15 @@
 from decimal import Decimal
+from models.room import BillStatus, Room
 from schemas.bill import ParsedBill
-from schemas.item import Item as ItemSchema, ItemResponse
+from schemas.item import Item as ItemSchema, ItemInput, ItemResponse
 from models.item import Item
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 
 class ItemService:
     
-    async def add_items(self, room_id, payload: ParsedBill, db: AsyncSession) -> ItemResponse:
+    async def approve_parsed_bill(self, room_id, payload: ParsedBill, db: AsyncSession) -> ItemResponse:
         items_after_tax = self._apply_taxes(payload.model_dump())
         items = [
             Item(
@@ -19,6 +20,33 @@ class ItemService:
                 amount=item["amount"]
             )
             for item in items_after_tax
+        ]
+        db.add_all(items)
+        
+        await db.execute(
+            update(Room)
+            .where(Room.id == room_id)
+            .values(parsed_bill=None, status=BillStatus.APPROVED)
+        )
+
+        await db.commit()
+        response = ItemResponse(
+            message="Successfully added items",
+            items=[ItemSchema.model_validate(item) for item in items]
+        )
+        return response
+
+    async def add_items(self, room_id, payload: ItemInput | list[ItemInput], db: AsyncSession) -> ItemResponse:
+        item_inputs = payload if isinstance(payload, list) else [payload]
+        items = [
+            Item(
+                room_id=room_id,
+                name=item.name,
+                quantity=item.quantity,
+                rate=item.rate,
+                amount=item.amount
+            )
+            for item in item_inputs
         ]
         db.add_all(items)
         await db.commit()

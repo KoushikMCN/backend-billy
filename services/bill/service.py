@@ -3,9 +3,11 @@ import os
 from dotenv import load_dotenv
 from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Room
 from models.room import BillStatus
+from schemas.item import Item
 from schemas.room import RoomResponse, CreateRoomResponse
 from schemas.bill import ParsedBill
 from infra.backblaze.b2 import B2Service
@@ -40,22 +42,30 @@ class BillService:
 
     async def get_details(self, room_id: UUID, db: AsyncSession):
         result = await db.execute(
-            select(Room).where(Room.id == room_id)
+            select(Room)
+            .options(selectinload(Room.items))
+            .where(Room.id == room_id)
         )
+
         room = result.scalar_one_or_none()
         if not room:
             raise ValueError("Room not found")
-        response = RoomResponse(
-            id=room.id,
-            name=room.name,
-            bill_image_key=room.bill_image_key,
-            parsed_bill=(
-                ParsedBill.model_validate(room.parsed_bill)
-                if room.parsed_bill is not None
-                else None
-            ),
-        )
-        return response
+        
+        # response = RoomResponse(
+        #     id=room.id,
+        #     name=room.name,
+        #     bill_image_key=room.bill_image_key,
+        #     parsed_bill=(
+        #         ParsedBill.model_validate(room.parsed_bill)
+        #         if room.parsed_bill is not None
+        #         else None
+        #     ),
+        #     items=[
+        #         Item.model_validate(item)
+        #         for item in room.items
+        #     ],
+        # )
+        return RoomResponse.model_validate(room)
 
     async def get_status(self, room_id: UUID, db: AsyncSession):
         result = await db.execute(

@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
+from schemas.item import Item
 from schemas.bill import ParsedBill
 
 
@@ -20,6 +21,7 @@ class RoomResponse(BaseModel):
     name: str
     bill_image_key: str | None
     parsed_bill: ParsedBill | None
+    items: list[Item] | None
 
 
 class CreateRoomResponse(BaseModel):

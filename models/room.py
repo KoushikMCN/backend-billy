@@ -1,16 +1,22 @@
+# from typing import TYPE_CHECKING
 from uuid import UUID
 from uuid6 import uuid7
 from enum import Enum
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import String
 from sqlalchemy.dialects.postgresql import UUID as PGUUID, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from infra.database.postgres import Base
+from models.item import Item
+
+# if TYPE_CHECKING:
+#     from models.item import Item
 
 class BillStatus(str, Enum):
     PROCESSING = "PROCESSING"
     COMPLETED = "COMPLETED"
+    APPROVED = "APPROVED"
     FAILED = "FAILED"
 
 class Room(Base):
@@ -41,4 +47,8 @@ class Room(Base):
     parsed_bill: Mapped[dict | None] = mapped_column(
         JSONB,
         nullable=True,
+    )
+
+    items: Mapped[list["Item"]] = relationship(
+        back_populates="room"
     )

@@ -1,12 +1,16 @@
+from typing import TYPE_CHECKING
 from uuid import UUID
 from uuid6 import uuid7
 from decimal import Decimal
 from sqlalchemy import String, Integer, Numeric, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from infra.database.postgres import Base
+# from models.room import Room
 
+if TYPE_CHECKING:
+    from models.room import Room
 
 class Item(Base):
     __tablename__ = "items"
@@ -36,4 +40,8 @@ class Item(Base):
 
     amount: Mapped[Decimal] = mapped_column(
         Numeric(10,2)
+    )
+
+    room: Mapped["Room"] = relationship(
+        back_populates="items"
     )
