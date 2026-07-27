@@ -4,6 +4,8 @@ from pydantic import BaseModel, ConfigDict
 from schemas.item import Item
 from schemas.bill import ParsedBill
 
+from common.enums import BillStatus
+
 
 class RoomCreate(BaseModel):
     name: str
@@ -22,6 +24,7 @@ class RoomResponse(BaseModel):
     bill_image_key: str | None
     parsed_bill: ParsedBill | None
     items: list[Item] | None
+    status: BillStatus
 
 
 class CreateRoomResponse(BaseModel):
