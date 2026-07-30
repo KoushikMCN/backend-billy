@@ -7,6 +7,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Room
 from models.room import BillStatus
+from models.room_members import RoomMembers
 from schemas.item import Item
 from schemas.room import RoomResponse, CreateRoomResponse
 from schemas.bill import ParsedBill
@@ -14,6 +15,7 @@ from infra.backblaze.b2 import B2Service
 from infra.database.postgres import SessionLocal
 from workers.task import process_bill
 from uuid import UUID
+from schemas.member import MemberListResponse, MemberResponse
 
 
 load_dotenv()
@@ -43,29 +45,39 @@ class BillService:
     async def get_details(self, room_id: UUID, db: AsyncSession):
         result = await db.execute(
             select(Room)
-            .options(selectinload(Room.items))
+            .options(
+                selectinload(Room.items),
+                selectinload(Room.members).selectinload(RoomMembers.user),
+            )
             .where(Room.id == room_id)
         )
 
         room = result.scalar_one_or_none()
         if not room:
             raise ValueError("Room not found")
-        
-        # response = RoomResponse(
-        #     id=room.id,
-        #     name=room.name,
-        #     bill_image_key=room.bill_image_key,
-        #     parsed_bill=(
-        #         ParsedBill.model_validate(room.parsed_bill)
-        #         if room.parsed_bill is not None
-        #         else None
-        #     ),
-        #     items=[
-        #         Item.model_validate(item)
-        #         for item in room.items
-        #     ],
-        # )
-        return RoomResponse.model_validate(room)
+
+        return RoomResponse(
+            id=room.id,
+            name=room.name,
+            bill_image_key=room.bill_image_key,
+            parsed_bill=(
+                ParsedBill.model_validate(room.parsed_bill)
+                if room.parsed_bill is not None
+                else None
+            ),
+            items=[
+                Item.model_validate(item)
+                for item in room.items
+            ],
+            status=room.status,
+            members=[
+                    MemberResponse(
+                        user_id=str(member.user_id),
+                        name=member.user.name,
+                    )
+                    for member in room.members
+            ],
+        )
 
     async def get_status(self, room_id: UUID, db: AsyncSession):
         result = await db.execute(
