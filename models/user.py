@@ -1,11 +1,15 @@
+from typing import TYPE_CHECKING
 from uuid import UUID
 from uuid6 import uuid7
 
 from sqlalchemy import String
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from infra.database.postgres import Base
+
+if TYPE_CHECKING:
+    from models.room_members import RoomMembers
 
 
 class User(Base):
@@ -20,4 +24,9 @@ class User(Base):
     name: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
+    )
+
+    room_members: Mapped[list["RoomMembers"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
     )

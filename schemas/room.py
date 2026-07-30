@@ -3,6 +3,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 from schemas.item import Item
 from schemas.bill import ParsedBill
+from schemas.member import MemberResponse
 
 from common.enums import BillStatus
 
@@ -25,6 +26,7 @@ class RoomResponse(BaseModel):
     parsed_bill: ParsedBill | None
     items: list[Item] | None
     status: BillStatus
+    members: list[MemberResponse] | None
 
 
 class CreateRoomResponse(BaseModel):
