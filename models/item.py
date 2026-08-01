@@ -11,6 +11,7 @@ from infra.database.postgres import Base
 
 if TYPE_CHECKING:
     from models.room import Room
+    from models.allocations import Allocation
 
 class Item(Base):
     __tablename__ = "items"
@@ -44,4 +45,9 @@ class Item(Base):
 
     room: Mapped["Room"] = relationship(
         back_populates="items"
+    )
+
+    allocations: Mapped[list["Allocation"]] = relationship(
+        back_populates="item",
+        cascade="all, delete-orphan",
     )

@@ -1,7 +1,8 @@
 import asyncio
 import os
 from dotenv import load_dotenv
-from fastapi import WebSocket, WebSocketDisconnect
+from sse_starlette import EventSourceResponse, JSONServerSentEvent
+from starlette.websockets import WebSocketState
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +16,7 @@ from infra.backblaze.b2 import B2Service
 from infra.database.postgres import SessionLocal
 from workers.task import process_bill
 from uuid import UUID
-from schemas.member import MemberListResponse, MemberResponse
+from schemas.member import MemberResponse
 
 
 load_dotenv()
@@ -88,27 +89,22 @@ class BillService:
             raise ValueError("Room not found")
         return room.status
 
-    async def ws_get_status(self, room_id: UUID, websocket: WebSocket):
-        await websocket.accept()
-        try:
+    async def sse_get_status(self, room_id: UUID):
+        async def event_generator():
             while True:
                 async with SessionLocal() as db:
-                    room_status = await self.get_status(room_id, db)
-    
-                    await websocket.send_json({
-                        "status": room_status
-                    })
-    
-                    if room_status in (
-                        BillStatus.COMPLETED,
-                        BillStatus.FAILED,
-                    ):
-                        break
-    
+                    status = await self.get_status(room_id, db)
+                    
+                yield JSONServerSentEvent(
+                    data={"status": status}
+                )
+
+                if status in (
+                    BillStatus.COMPLETED,
+                    BillStatus.FAILED,
+                ):
+                    break
+
                 await asyncio.sleep(1)
-    
-        except WebSocketDisconnect:
-            pass
-    
-        finally:
-            await websocket.close()
+
+        return EventSourceResponse(event_generator())

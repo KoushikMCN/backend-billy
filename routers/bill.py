@@ -22,12 +22,8 @@ async def create_bill(bill: UploadFile = File(...), name: str = Form(default="Ro
     response = await bill_service.create_bill(bill, name, db)
     return response
 
-@router.websocket("/status/{room_id}")
-async def bill_status(
-    websocket: WebSocket,
-    room_id: UUID
-):
-
+@router.get("/status/{room_id}")
+async def bill_status(room_id: UUID):
     bill_service = BillService()
-    await bill_service.ws_get_status(room_id, websocket)
+    return await bill_service.sse_get_status(room_id)
     

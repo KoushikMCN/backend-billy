@@ -10,7 +10,9 @@ from infra.database.postgres import Base
 
 if TYPE_CHECKING:
     from models.room_members import RoomMembers
-
+    from models.allocations import Allocation
+    from models.balances import Balance
+    
 
 class User(Base):
     __tablename__ = "users"
@@ -27,6 +29,16 @@ class User(Base):
     )
 
     room_members: Mapped[list["RoomMembers"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    allocations: Mapped[list["Allocation"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    balances: Mapped[list["Balance"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )

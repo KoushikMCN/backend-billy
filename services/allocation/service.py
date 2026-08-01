@@ -1,6 +1,7 @@
 from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from models.balances import Balance
 from models.item import Item
 from models.allocations import Allocation
 from models.room_members import RoomMembers
@@ -39,11 +40,24 @@ class AllocationService:
             items_with_users.append({
                 "item_id": item.id,
                 "amount": item.amount,
-                "users": allocation.user
+                "users": allocation.user_id
             })
 
         balances = self._divide(items_with_users)
-        return {"message": "Succesfully allocated!", "balances": balances}
+
+        db_balances = [
+            Balance(
+                room_id=UUID(room_id),
+                user_id=UUID(balance["user_id"]),
+                balance=balance["balance"],
+            )
+            for balance in balances
+        ]
+
+        db.add_all(db_balances)
+        await db.commit()
+
+        return {"message": "Succesfully allocated!", "balances": db_balances}
     
     async def _validate_items(self, room_id, allocations, db):
         item_ids = [
@@ -103,6 +117,12 @@ class AllocationService:
             share = item["amount"] / len(item["users"])
 
             for user in item["users"]:
-                balances[user] = (balances.get(user, 0)+ share)
-        
-        return balances
+                balances[user] = balances.get(user, 0) + share
+
+        return [
+            {
+                "user_id": user_id,
+                "balance": balance,
+            }
+            for user_id, balance in balances.items()
+        ]

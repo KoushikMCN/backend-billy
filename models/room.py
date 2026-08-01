@@ -13,6 +13,7 @@ from common.enums import BillStatus
 
 if TYPE_CHECKING:
     from models.room_members import RoomMembers
+    from models.balances import Balance
 
 class Room(Base):
     __tablename__ = "rooms"
@@ -49,6 +50,11 @@ class Room(Base):
     )
 
     members: Mapped[list["RoomMembers"]] = relationship(
+        back_populates="room",
+        cascade="all, delete-orphan",
+    )
+
+    balances: Mapped[list["Balance"]] = relationship(
         back_populates="room",
         cascade="all, delete-orphan",
     )
