@@ -21,3 +21,6 @@ celery -A infra.celery.celery_app.celery_app worker \
     --loglevel=INFO \
     --without-mingle \
     --without-gossip
+
+
+MUST CHANGE DB SESSION FROM ASYNC TO SYNC IN CELERY WORKER FUNCTION
