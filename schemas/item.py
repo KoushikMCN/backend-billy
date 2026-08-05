@@ -2,6 +2,7 @@ from decimal import Decimal
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 from schemas.tax import Tax
+from schemas.allocations import AllocationsResponse
 
 class ItemInput(BaseModel):
     name: str
@@ -18,6 +19,7 @@ class Item(BaseModel):
     quantity: Decimal | None = None
     rate: Decimal | None = None
     amount: Decimal | None = None
+    allocations: list[AllocationsResponse] | None = None
 
     model_config = ConfigDict(
         from_attributes=True
