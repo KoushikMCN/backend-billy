@@ -2,13 +2,14 @@ import asyncio
 import os
 from dotenv import load_dotenv
 from sse_starlette import EventSourceResponse, JSONServerSentEvent
-from starlette.websockets import WebSocketState
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Room
+from schemas.balance import Balance
 from models.room import BillStatus
 from models.room_members import RoomMembers
+from models.item import Item as ItemModel
 from schemas.item import Item
 from schemas.room import RoomResponse, CreateRoomResponse
 from schemas.bill import ParsedBill
@@ -47,11 +48,13 @@ class BillService:
         result = await db.execute(
             select(Room)
             .options(
-                selectinload(Room.items),
+                selectinload(Room.items).selectinload(ItemModel.allocations),
                 selectinload(Room.members).selectinload(RoomMembers.user),
+                selectinload(Room.balances),
             )
             .where(Room.id == room_id)
         )
+
 
         room = result.scalar_one_or_none()
         if not room:
@@ -78,6 +81,10 @@ class BillService:
                     )
                     for member in room.members
             ],
+            balances = [
+                Balance.model_validate(balance)
+                for balance in room.balances
+            ]
         )
 
     async def get_status(self, room_id: UUID, db: AsyncSession):

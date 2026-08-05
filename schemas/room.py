@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict
 from schemas.item import Item
 from schemas.bill import ParsedBill
 from schemas.member import MemberResponse
+from schemas.balance import Balance
 
 from common.enums import BillStatus
 
@@ -27,6 +28,7 @@ class RoomResponse(BaseModel):
     items: list[Item] | None
     status: BillStatus
     members: list[MemberResponse] | None
+    balances: list[Balance] | None = None
 
 
 class CreateRoomResponse(BaseModel):
