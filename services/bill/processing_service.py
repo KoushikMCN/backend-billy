@@ -7,7 +7,7 @@ from google.genai import types
 from dotenv import load_dotenv
 import numpy as np
 from paddleocr import PaddleOCR
-from sqlalchemy import select
+from sqlalchemy import select, update
 from infra.database.postgres import SessionLocal
 from models import Room
 from infra.backblaze.b2 import B2Service
@@ -39,26 +39,49 @@ async def process(room_id):
             select(Room).where(Room.id == room_id)
         )
         room = result.scalar_one_or_none()
-    if not room:
+
+    if room is None:
         raise ValueError("Room not found")
+
     if room.bill_image_key is None:
         raise ValueError("No bill image found for this room")
-    contents = B2Service().download_file(room.bill_image_key, "billy-bill-images")
-    rows = _extract_ocr_rows(contents)
-    resp = _process_items(rows)
-    # Update the room with the parsed bill data
-    async with SessionLocal() as db:
-        result = await db.execute(
-            select(Room).where(Room.id == room_id)
-        )
-        room = result.scalar_one_or_none()
-        if not room:
-            raise ValueError("Room not found")
-        room.parsed_bill = resp
-        room.status = BillStatus.COMPLETED
-        await db.commit()
-    return resp
 
+    try:
+        contents = B2Service().download_file(room.bill_image_key, "billy-bill-images")
+        rows = _extract_ocr_rows(contents)
+        resp = _process_items(rows)
+
+        async with SessionLocal() as db:
+            try:
+                await db.execute(
+                    update(Room)
+                    .where(Room.id == room_id)
+                    .values(
+                        parsed_bill=resp,
+                        status=BillStatus.COMPLETED,
+                    )
+                )
+                await db.commit()
+            except Exception:
+                await db.rollback()
+                raise
+
+        return resp
+
+    except Exception:
+        async with SessionLocal() as db:
+            try:
+                await db.execute(
+                    update(Room)
+                    .where(Room.id == room_id)
+                    .values(status=BillStatus.FAILED)
+                )
+                await db.commit()
+            except Exception:
+                await db.rollback()
+                raise
+
+        raise
 
 # ==============================================
 # PRIVATE HELPERs
