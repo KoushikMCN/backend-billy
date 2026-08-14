@@ -15,6 +15,7 @@ from models.room import BillStatus
 from schemas.bill import ParsedBill
 from services.bill.prompts import RECEIPT_PARSER_PROMPT
 from celery.signals import worker_process_init
+from exceptions import RetryableProcessingError
 
 load_dotenv()
 
@@ -48,26 +49,30 @@ async def process(room_id):
 
     try:
         contents = B2Service().download_file(room.bill_image_key, "billy-bill-images")
+    except Exception as e:
+        raise RetryableProcessingError("Failed to download bill image.") from e
+
+    try:
         rows = _extract_ocr_rows(contents)
+    except Exception as e:
+        raise RetryableProcessingError("OCR processing failed.") from e
+
+    try:
         resp = _process_items(rows)
+    except Exception as e:
+        raise RetryableProcessingError("Gemini processing failed.") from e
 
+    try:
         async with SessionLocal() as db:
-            try:
-                await db.execute(
-                    update(Room)
-                    .where(Room.id == room_id)
-                    .values(
-                        parsed_bill=resp,
-                        status=BillStatus.COMPLETED,
-                    )
+            await db.execute(
+                update(Room)
+                .where(Room.id == room_id)
+                .values(
+                    parsed_bill=resp,
+                    status=BillStatus.COMPLETED,
                 )
-                await db.commit()
-            except Exception:
-                await db.rollback()
-                raise
-
-        return resp
-
+            )
+            await db.commit()
     except Exception:
         async with SessionLocal() as db:
             try:
@@ -83,6 +88,7 @@ async def process(room_id):
 
         raise
 
+    return resp
 # ==============================================
 # PRIVATE HELPERs
 # ==============================================

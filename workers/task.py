@@ -1,13 +1,12 @@
 from infra.celery.celery_app import celery_app
 from services.bill.processing_service import process
 import asyncio
-from paddleocr import PaddleOCR
-import cv2
+from exceptions import RetryableProcessingError
 
 
 @celery_app.task(
     bind=True,
-    autoretry_for=Exception,
+    autoretry_for=RetryableProcessingError,
     retry_backoff=True,
     retry_backoff_max=300,
     retry_jitter=True,
