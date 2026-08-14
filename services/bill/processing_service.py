@@ -62,33 +62,20 @@ async def process(room_id):
     except Exception as e:
         raise RetryableProcessingError("Gemini processing failed.") from e
 
-    try:
-        async with SessionLocal() as db:
-            await db.execute(
-                update(Room)
-                .where(Room.id == room_id)
-                .values(
-                    parsed_bill=resp,
-                    status=BillStatus.COMPLETED,
-                )
+    async with SessionLocal() as db:
+        await db.execute(
+            update(Room)
+            .where(Room.id == room_id)
+            .values(
+                parsed_bill=resp,
+                status=BillStatus.COMPLETED,
             )
-            await db.commit()
-    except Exception:
-        async with SessionLocal() as db:
-            try:
-                await db.execute(
-                    update(Room)
-                    .where(Room.id == room_id)
-                    .values(status=BillStatus.FAILED)
-                )
-                await db.commit()
-            except Exception:
-                await db.rollback()
-                raise
-
-        raise
-
+        )
+        await db.commit()
+    
     return resp
+
+
 # ==============================================
 # PRIVATE HELPERs
 # ==============================================
@@ -135,3 +122,16 @@ def _process_items(rows):
         raise ValueError("No text response from Gemini API")
     
     return json.loads(response.text)
+
+async def _mark_failed(room_id: str):
+    async with SessionLocal() as db:
+        try:
+            await db.execute(
+                update(Room)
+                .where(Room.id == room_id)
+                .values(status=BillStatus.FAILED)
+            )
+            await db.commit()
+        except Exception:
+            await db.rollback()
+            raise
