@@ -6,7 +6,7 @@ from exceptions import RetryableProcessingError
 
 @celery_app.task(
     bind=True,
-    autoretry_for=RetryableProcessingError,
+    autoretry_for=(RetryableProcessingError,),
     retry_backoff=True,
     retry_backoff_max=300,
     retry_jitter=True,
@@ -17,8 +17,8 @@ from exceptions import RetryableProcessingError
 def process_bill(self, room_id: str):
     print(f"Processing room {room_id}")
     try:
-        asyncio.run(process(room_id))
+        return process(room_id)
     except RetryableProcessingError:
         if self.request.retries >= self.max_retries:
-            asyncio.run(_mark_failed(room_id))
+            _mark_failed(room_id)
         raise

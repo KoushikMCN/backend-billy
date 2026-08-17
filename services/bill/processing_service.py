@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 import numpy as np
 from paddleocr import PaddleOCR
 from sqlalchemy import select, update
-from infra.database.postgres import SessionLocal
+from infra.database.postgres_sync import SessionLocalSync
 from models import Room
 from infra.backblaze.b2 import B2Service
 from models.room import BillStatus
@@ -34,9 +34,9 @@ def initialize_ocr(**kwargs):
         lang="en"
     )
 
-async def process(room_id):
-    async with SessionLocal() as db:
-        result = await db.execute(
+def process(room_id):
+    with SessionLocalSync() as db:
+        result = db.execute(
             select(Room).where(Room.id == room_id)
         )
         room = result.scalar_one_or_none()
@@ -62,8 +62,8 @@ async def process(room_id):
     except Exception as e:
         raise RetryableProcessingError("Gemini processing failed.") from e
 
-    async with SessionLocal() as db:
-        await db.execute(
+    with SessionLocalSync() as db:
+        db.execute(
             update(Room)
             .where(Room.id == room_id)
             .values(
@@ -71,7 +71,7 @@ async def process(room_id):
                 status=BillStatus.COMPLETED,
             )
         )
-        await db.commit()
+        db.commit()
     
     return resp
 
@@ -123,15 +123,15 @@ def _process_items(rows):
     
     return json.loads(response.text)
 
-async def _mark_failed(room_id: str):
-    async with SessionLocal() as db:
+def _mark_failed(room_id: str):
+    with SessionLocalSync() as db:
         try:
-            await db.execute(
+            db.execute(
                 update(Room)
                 .where(Room.id == room_id)
                 .values(status=BillStatus.FAILED)
             )
-            await db.commit()
+            db.commit()
         except Exception:
-            await db.rollback()
+            db.rollback()
             raise
