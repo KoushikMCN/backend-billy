@@ -16,7 +16,7 @@ class Item(BaseModel):
     id: UUID
     room_id: UUID
     name: str
-    quantity: Decimal | None = None
+    quantity: int | None = None
     rate: Decimal | None = None
     amount: Decimal | None = None
     allocations: list[AllocationsResponse] | None = None

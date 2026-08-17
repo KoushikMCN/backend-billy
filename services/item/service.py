@@ -32,7 +32,18 @@ class ItemService:
         await db.commit()
         response = ItemResponse(
             message="Successfully added items",
-            items=[ItemSchema.model_validate(item) for item in items]
+            items=[
+                ItemSchema(
+                    id=item.id,
+                    room_id=item.room_id,
+                    name=item.name,
+                    quantity=item.quantity,
+                    rate=item.rate,
+                    amount=item.amount,
+                    allocations=[],
+                )
+                for item in items
+            ],
         )
         return response
 
