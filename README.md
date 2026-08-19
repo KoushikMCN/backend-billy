@@ -22,5 +22,7 @@ celery -A infra.celery.celery_app.celery_app worker \
     --without-mingle \
     --without-gossip
 
+uvicorn main:app --host 0.0.0.0 --port 8080
+
 
 MUST CHANGE DB SESSION FROM ASYNC TO SYNC IN CELERY WORKER FUNCTION
