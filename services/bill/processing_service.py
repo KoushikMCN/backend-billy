@@ -31,7 +31,8 @@ def initialize_ocr(**kwargs):
 
     ocr = PaddleOCR(
         use_angle_cls=True,
-        lang="en"
+        lang="en",
+        enable_mkldnn=False,
     )
 
 def process(room_id):
@@ -113,7 +114,7 @@ def _process_items(rows):
     )
     
     response = gemini_client.models.generate_content(
-        model='gemini-2.5-flash',
+        model='gemini-3.5-flash-lite',
         contents=f"OCR DATA:\n{ocr_data}",
         config=config
     )
